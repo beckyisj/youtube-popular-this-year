@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>YT Popular This Year — Notion Gallery Banner</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Manrope', sans-serif;
+    background: #f5f5f4;
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 32px;
+  }
+  p.note { color: #78716c; font-size: 13px; margin-bottom: 16px; }
+
+  .gallery-card {
+    width: 1500px;
+    height: 600px;
+    border-radius: 0;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: row;
+    gap: 40px;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 50%, #115e59 100%);
+  }
+
+  /* Subtle dot grid */
+  .gallery-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(255,255,255,0.06) 1px, transparent 0);
+    background-size: 40px 40px;
+    z-index: 1;
+  }
+
+  /* Soft glow */
+  .gallery-card::after {
+    content: '';
+    position: absolute;
+    width: 500px;
+    height: 500px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+    filter: blur(100px);
+    z-index: 1;
+  }
+
+  .icon-container {
+    position: relative;
+    z-index: 2;
+    width: 200px;
+    height: 200px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.15);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.08);
+    flex-shrink: 0;
+  }
+  .icon-container svg {
+    width: 110px;
+    height: 110px;
+  }
+
+  .text-group {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .tool-name {
+    font-size: 86px;
+    font-weight: 800;
+    color: white;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  .tool-tagline {
+    font-size: 26px;
+    font-weight: 500;
+    color: rgba(255,255,255,0.55);
+    letter-spacing: 0.01em;
+  }
+
+  .brand-badge {
+    position: absolute;
+    bottom: 24px;
+    right: 32px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 0.02em;
+  }
+  .brand-badge svg {
+    width: 20px;
+    height: 20px;
+    opacity: 0.4;
+  }
+</style>
+</head>
+<body>
+
+<p class="note">1500 x 600px — export via Playwright or CleanShot</p>
+
+<div class="gallery-card" id="card-yt-popular">
+  <div class="icon-container">
+    <svg viewBox="0 0 128 128" fill="none">
+      <!-- YouTube-style rounded rectangle -->
+      <rect x="14" y="28" width="100" height="72" rx="18" fill="white"/>
+      <!-- Heart -->
+      <path d="M64 88 C54 78, 38 72, 38 56 C38 48, 44 42, 52 42 C58 42, 62 46, 64 50 C66 46, 70 42, 76 42 C84 42, 90 48, 90 56 C90 72, 74 78, 64 88Z" fill="#0d9488"/>
+    </svg>
+  </div>
+  <div class="text-group">
+    <span class="tool-name">YT Popular This Year</span>
+    <span class="tool-tagline">See any channel's top videos from the past 12 months</span>
+  </div>
+  <div class="brand-badge">
+    <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="white"/><path d="M11.7 9.2 L11.7 22.8 L22.2 16 Z" fill="#0d9488"/></svg>
+    youtubeproducer.app
+  </div>
+</div>
+
+</body>
+</html>

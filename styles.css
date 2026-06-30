@@ -1,4 +1,4 @@
-/* Popular This Year Button Styles - Match YouTube's exact styling */
+/* Popular This Year Button Styles - Match YouTube's chip styling */
 .popular-this-year-btn {
   background: rgba(255, 255, 255, 0.1);
   border: none;
@@ -7,8 +7,8 @@
   font-family: "Roboto", "Arial", sans-serif;
   font-size: 14px;
   font-weight: 500;
-  line-height: 30px;
-  padding: 1px 12px;
+  line-height: 32px;
+  padding: 0 12px;
   text-align: center;
   white-space: nowrap;
   border-radius: 8px;
@@ -16,9 +16,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 0;
   box-sizing: border-box;
-  margin-left: 10px;
+  flex-shrink: 0;
+  z-index: 10;
+  position: relative;
 }
 
 .popular-this-year-btn:hover {
@@ -35,19 +36,32 @@
   outline-offset: 2px;
 }
 
-/* Light mode support */
-@media (prefers-color-scheme: light) {
-  .popular-this-year-btn {
-    background: rgba(0, 0, 0, 0.05);
-    color: #0f0f0f;
-  }
-  
-  .popular-this-year-btn:hover {
-    background-color: rgba(0, 0, 0, 0.1);
-  }
-  
-  .popular-this-year-btn.active {
-    background-color: #0f0f0f;
-    color: #fff;
-  }
+/* YouTube uses html[dark] for dark mode, not prefers-color-scheme */
+html:not([dark]) .popular-this-year-btn {
+  background: rgba(0, 0, 0, 0.05);
+  color: #0f0f0f;
+}
+
+html:not([dark]) .popular-this-year-btn:hover {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+html:not([dark]) .popular-this-year-btn.active {
+  background-color: #0f0f0f;
+  color: #fff;
+}
+
+/* Dark mode */
+html[dark] .popular-this-year-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f1f1f1;
+}
+
+html[dark] .popular-this-year-btn:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+html[dark] .popular-this-year-btn.active {
+  background-color: #f1f1f1;
+  color: #0f0f0f;
 }

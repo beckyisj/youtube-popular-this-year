@@ -31,7 +31,7 @@
 - [x] **Website**: https://github.com/beckyisj/youtube-popular-this-year
 
 #### Privacy & Permissions
-- [x] **Permissions**: Only "activeTab" (minimal permissions)
+- [x] **Permissions**: None requested (only runs on youtube.com)
 - [x] **Privacy Policy**: Not required (no data collection)
 - [x] **Data Usage**: None
 

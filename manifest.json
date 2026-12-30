@@ -1,13 +1,10 @@
 {
   "manifest_version": 3,
   "name": "YouTube Popular This Year",
-  "version": "1.2.1",
+  "version": "1.2.3",
   "description": "Adds a 'Popular This Year' filter to YouTube channel pages to show the most viewed videos from the past 12 months.",
   "author": "Becky Isjwara",
   "homepage_url": "https://github.com/beckyisj/youtube-popular-this-year",
-  "permissions": [
-    "activeTab"
-  ],
   "content_scripts": [
     {
       "matches": ["*://*.youtube.com/*"],

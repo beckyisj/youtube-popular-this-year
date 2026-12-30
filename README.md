@@ -87,7 +87,8 @@ We're working on getting this published to the Chrome Web Store for easier insta
 
 ## 📝 Version History
 
-### v1.2.1 (Current)
+### v1.2.3 (Current)
+- Removed the unused `activeTab` permission
 - Fixed the filter doing nothing after YouTube switched to abbreviated view counts and dates
 - Fixed the button sometimes not appearing after navigating within YouTube
 - Videos marked "1 year ago" are no longer included

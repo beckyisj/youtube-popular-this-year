@@ -3,7 +3,17 @@
 
 const BUTTON_LABEL = '🔥 Popular This Year';
 const BUTTON_LABEL_LOADING = '🔥 Loading...';
+const METADATA_SELECTOR = '.ytContentMetadataViewModelMetadataText, .yt-content-metadata-view-model__metadata-text, #metadata-line span';
 const CHIP_BAR_SELECTOR = 'chip-bar-view-model, ytd-feed-filter-chip-bar-renderer #chips, yt-chip-cloud-modern, yt-chip-cloud, #chips-container';
+
+// YouTube keeps previously visited pages in the DOM, hidden. Only use the current one.
+function findChipBar() {
+  return Array.from(document.querySelectorAll(CHIP_BAR_SELECTOR)).find(el => !el.closest('[hidden]')) || null;
+}
+
+function currentPage() {
+  return document.querySelector('ytd-browse:not([hidden])') || document;
+}
 
 class YouTubePopularThisYear {
   constructor() {
@@ -37,7 +47,7 @@ class YouTubePopularThisYear {
 
   waitForChipBar() {
     // Try immediately
-    const chipBar = document.querySelector(CHIP_BAR_SELECTOR);
+    const chipBar = findChipBar();
     if (chipBar) {
       this.addButton();
       return;
@@ -50,7 +60,7 @@ class YouTubePopularThisYear {
         this.waitObserver = null;
         return;
       }
-      if (document.querySelector(CHIP_BAR_SELECTOR)) {
+      if (findChipBar()) {
         this.waitObserver.disconnect();
         this.waitObserver = null;
         this.addButton();
@@ -81,7 +91,7 @@ class YouTubePopularThisYear {
       return;
     }
 
-    const chipBar = document.querySelector(CHIP_BAR_SELECTOR);
+    const chipBar = findChipBar();
     if (!chipBar) return;
 
     const button = document.createElement('button');
@@ -181,14 +191,14 @@ class YouTubePopularThisYear {
     const selector = 'ytd-rich-grid-renderer #contents ytd-rich-item-renderer, #contents ytd-rich-item-renderer, #contents ytd-video-renderer';
 
     return new Promise((resolve) => {
-      const existing = document.querySelectorAll(selector);
+      const existing = currentPage().querySelectorAll(selector);
       if (existing.length > 0) {
         resolve(existing);
         return;
       }
 
       const observer = new MutationObserver(() => {
-        const videos = document.querySelectorAll(selector);
+        const videos = currentPage().querySelectorAll(selector);
         if (videos.length > 0) {
           observer.disconnect();
           clearTimeout(timeout);
@@ -200,14 +210,14 @@ class YouTubePopularThisYear {
 
       const timeout = setTimeout(() => {
         observer.disconnect();
-        resolve(document.querySelectorAll(selector));
+        resolve(currentPage().querySelectorAll(selector));
       }, 10000);
     });
   }
 
   extractVideoData() {
     const videos = [];
-    const videoElements = document.querySelectorAll('ytd-rich-grid-renderer #contents ytd-rich-item-renderer, #contents ytd-rich-item-renderer, #contents ytd-video-renderer');
+    const videoElements = currentPage().querySelectorAll('ytd-rich-grid-renderer #contents ytd-rich-item-renderer, #contents ytd-rich-item-renderer, #contents ytd-video-renderer');
 
     videoElements.forEach((element, index) => {
       const data = this.parseVideoElement(element, index);
@@ -224,21 +234,7 @@ class YouTubePopularThisYear {
 
       const title = titleEl.textContent.trim();
       const videoUrl = titleEl.href;
-      const allText = element.textContent || '';
-
-      // View count: match "1.3K views", "347 views", "2M views", etc.
-      const viewMatch = allText.match(/([\d][,.\d]*\s*[KkMmBb]?)\s*views?/i);
-      let viewCount = 0;
-      if (viewMatch) {
-        viewCount = this.parseViewCount(viewMatch[1]);
-      }
-
-      // Date: match "10 days ago", "1 month ago", "2 years ago", etc.
-      const dateMatch = allText.match(/(\d+)\s*(hour|day|week|month|year)s?\s*ago/i);
-      let uploadDate = null;
-      if (dateMatch) {
-        uploadDate = this.parseRelativeDate(parseInt(dateMatch[1]), dateMatch[2].toLowerCase());
-      }
+      const { viewCount, uploadDate } = this.parseMetadata(this.getMetadataParts(element));
 
       return { element, title, url: videoUrl, viewCount, uploadDate, originalIndex: index };
     } catch {
@@ -246,32 +242,62 @@ class YouTubePopularThisYear {
     }
   }
 
-  parseViewCount(text) {
-    if (!text) return 0;
-    const cleaned = text.replace(/[,\s]/g, '').toLowerCase();
-    const num = parseFloat(cleaned);
-    if (isNaN(num)) return 0;
+  // YouTube shows abbreviated text ("36K", "2d ago") and keeps the long form
+  // ("36 thousand views", "2 days ago") in aria-label, so return both.
+  getMetadataParts(element) {
+    const parts = [];
+    element.querySelectorAll(METADATA_SELECTOR).forEach(el => {
+      const labelled = el.hasAttribute('aria-label') ? el : el.querySelector('[aria-label]');
+      if (labelled) parts.push(labelled.getAttribute('aria-label').trim());
+      parts.push(el.textContent.trim());
+    });
+    // Unknown layout: fall back to the card's whole text
+    return parts.length > 0 ? parts : [element.textContent || ''];
+  }
 
-    if (cleaned.endsWith('k')) return Math.floor(num * 1000);
-    if (cleaned.endsWith('m')) return Math.floor(num * 1000000);
-    if (cleaned.endsWith('b')) return Math.floor(num * 1000000000);
-    return Math.floor(num);
+  parseMetadata(parts) {
+    let viewCount = null;
+    let uploadDate = null;
+
+    for (const part of parts) {
+      if (uploadDate === null) {
+        const m = part.match(/(\d+)\s*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|wks?|w|months?|mos?|years?|yrs?|y)\s*ago/i);
+        if (m) uploadDate = this.parseRelativeDate(parseInt(m[1], 10), m[2].toLowerCase());
+      }
+      if (viewCount === null) {
+        const m = part.match(/(\d[\d,.]*)\s*(thousand|million|billion|[KMB])?\s*views?\b/i) ||
+                  part.match(/^(\d[\d,.]*)\s*([KMB])?$/i);
+        if (m) viewCount = this.parseViewCount(m[1], m[2]);
+      }
+    }
+
+    return { viewCount: viewCount === null ? 0 : viewCount, uploadDate };
+  }
+
+  parseViewCount(number, suffix) {
+    const num = parseFloat(number.replace(/,/g, ''));
+    if (isNaN(num)) return 0;
+    const multiplier = { t: 1e3, k: 1e3, m: 1e6, b: 1e9 }[(suffix || '').charAt(0).toLowerCase()] || 1;
+    return Math.round(num * multiplier);
   }
 
   parseRelativeDate(amount, unit) {
     const now = new Date();
-    switch (unit) {
-      case 'hour': return new Date(now.getTime() - amount * 3600000);
-      case 'day': return new Date(now.getTime() - amount * 86400000);
-      case 'week': return new Date(now.getTime() - amount * 604800000);
-      case 'month': { const d = new Date(now); d.setMonth(d.getMonth() - amount); return d; }
-      case 'year': { const d = new Date(now); d.setFullYear(d.getFullYear() - amount); return d; }
+    if (unit.startsWith('mo')) { const d = new Date(now); d.setMonth(d.getMonth() - amount); return d; }
+    switch (unit.charAt(0)) {
+      case 's': return new Date(now.getTime() - amount * 1000);
+      case 'm': return new Date(now.getTime() - amount * 60000);
+      case 'h': return new Date(now.getTime() - amount * 3600000);
+      case 'd': return new Date(now.getTime() - amount * 86400000);
+      case 'w': return new Date(now.getTime() - amount * 604800000);
+      // "1 year ago" covers 12-23 months, so it is always outside the window
+      case 'y': { const d = new Date(now); d.setFullYear(d.getFullYear() - amount); d.setDate(d.getDate() - 1); return d; }
       default: return null;
     }
   }
 
   updateVideoDisplay(videos = this.filteredVideos) {
-    const container = document.querySelector('ytd-rich-grid-renderer #contents, ytd-section-list-renderer #contents');
+    const container = currentPage().querySelector('ytd-rich-grid-renderer #contents, ytd-section-list-renderer #contents');
     if (!container) return;
 
     // Remove video elements only
